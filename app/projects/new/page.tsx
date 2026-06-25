@@ -1,0 +1,21 @@
+import { ProjectForm } from "@/components/ProjectForm";
+import { getLocale } from "@/lib/i18n";
+
+export default async function NewProjectPage() {
+  const locale = await getLocale();
+  const zh = locale === "zh";
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <p className="text-sm font-medium text-pine">{zh ? "新建学习项目" : "New learning project"}</p>
+        <h1 className="mt-2 text-3xl font-semibold">{zh ? "描述你想学什么。" : "Describe what you want to learn."}</h1>
+        <p className="mt-3 text-slate-600">
+          {zh ? "可以从 PyTorch 示例开始，也可以为未来任何主题创建可复用结构。" : "Start with the PyTorch demo or create a reusable structure for any future topic."}
+        </p>
+      </div>
+      <section className="rounded-lg border border-line bg-white p-6 shadow-sm">
+        <ProjectForm locale={locale} />
+      </section>
+    </div>
+  );
+}

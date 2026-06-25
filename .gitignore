@@ -1,0 +1,12 @@
+node_modules
+node_modules.incomplete-*
+.next
+.cache
+.pnpm-store
+out
+data/*.db
+data/*.db-*
+uploads/*
+!uploads/.gitkeep
+.env.local
+.DS_Store
