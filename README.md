@@ -44,6 +44,29 @@ Then open:
 http://localhost:3000
 ```
 
+## Daily Local Launch
+
+On macOS, you can start the app by double-clicking:
+
+```text
+scripts/start-dev.command
+```
+
+The launcher will:
+
+- enter this project folder,
+- try to activate the `mineru` conda environment,
+- skip startup if port 3000 is already running,
+- open `http://localhost:3000`,
+- run `pnpm run dev` when pnpm is available, otherwise fall back to `npm run dev`.
+
+If your conda environment has a different name, set it before launching from a terminal:
+
+```bash
+export AI_STUDY_PLANNER_CONDA_ENV=your-env-name
+scripts/start-dev.command
+```
+
 ## AI Provider Configuration
 
 The app expects an OpenAI-compatible chat completions API. DeepSeek, OpenAI, or a compatible local gateway can be used by changing environment variables.
