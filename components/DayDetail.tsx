@@ -8,6 +8,7 @@ import { ChecklistEditor } from "./ChecklistEditor";
 import { FeedbackPanel } from "./FeedbackPanel";
 import { ResourceList } from "./ResourceList";
 import { RichText } from "./RichText";
+import { MarkdownContent } from "./MarkdownContent";
 
 function formatTaskItem(item: unknown) {
   if (typeof item === "string") return item;
@@ -57,6 +58,25 @@ function TaskList({ title, items }: { title: string; items: unknown[] }) {
       </ul>
     </section>
   );
+}
+
+function isMarkdownLesson(value: string) {
+  const trimmed = value.trim();
+  return Boolean(
+    trimmed.length > 900 ||
+    trimmed.match(/^#{1,6}\s+/m) ||
+    trimmed.includes("```") ||
+    trimmed.match(/\n\s*[-*+]\s+/) ||
+    trimmed.match(/\n\s*\d+\.\s+/)
+  );
+}
+
+function isGenericMarkdownReference(items: unknown[]) {
+  if (!items.length) return true;
+  return items.every((item) => {
+    const text = formatTaskItem(item);
+    return /Markdown\s*(教案|lesson plan)|写在上方|included in the Markdown|included above/i.test(text);
+  });
 }
 
 export function DayDetail({
@@ -174,6 +194,13 @@ export function DayDetail({
   }
 
   const completedChecks = draft.checklist.filter((item) => item.completed).length;
+  const primaryStep = draft.steps.length === 1 ? formatTaskItem(draft.steps[0]) : "";
+  const usesMarkdownLesson = Boolean(primaryStep && isMarkdownLesson(primaryStep));
+  const showReadingTasks = !usesMarkdownLesson || !isGenericMarkdownReference(draft.readingTasks);
+  const showVideoTasks = !usesMarkdownLesson || !isGenericMarkdownReference(draft.videoTasks);
+  const showCodeTasks = !usesMarkdownLesson || !isGenericMarkdownReference(draft.codeTasks);
+  const showDeliverables = !usesMarkdownLesson || !isGenericMarkdownReference(draft.deliverables);
+  const showSelfTests = !usesMarkdownLesson || !isGenericMarkdownReference(draft.selfTestQuestions);
   const expectedAdjustment = Boolean(feedbackDetail.trim()) || draft.status === "skipped" || (() => {
     const actual = Number(draft.actualTimeSpentMinutes || 0);
     const estimated = Number(draft.estimatedMinutes || 0);
@@ -217,14 +244,21 @@ export function DayDetail({
         ) : null}
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
         <div className="space-y-6">
-          <TaskList title={zh ? "今天怎么做" : "Steps"} items={draft.steps} />
-          <TaskList title={zh ? "阅读任务" : "Reading tasks"} items={draft.readingTasks} />
-          <TaskList title={zh ? "视频任务" : "Video tasks"} items={draft.videoTasks} />
-          <TaskList title={zh ? "代码任务" : "Code tasks"} items={draft.codeTasks} />
-          <TaskList title={zh ? "交付物" : "Deliverables"} items={draft.deliverables} />
-          <TaskList title={zh ? "自测问题" : "Self-test questions"} items={draft.selfTestQuestions} />
+          {usesMarkdownLesson ? (
+            <section className="space-y-3">
+              <h3 className="font-semibold">{zh ? "今日教案" : "Today's lesson plan"}</h3>
+              <MarkdownContent value={primaryStep} />
+            </section>
+          ) : (
+            <TaskList title={zh ? "今天怎么做" : "Steps"} items={draft.steps} />
+          )}
+          {showReadingTasks ? <TaskList title={zh ? "阅读任务" : "Reading tasks"} items={draft.readingTasks} /> : null}
+          {showVideoTasks ? <TaskList title={zh ? "视频任务" : "Video tasks"} items={draft.videoTasks} /> : null}
+          {showCodeTasks ? <TaskList title={zh ? "代码任务" : "Code tasks"} items={draft.codeTasks} /> : null}
+          {showDeliverables ? <TaskList title={zh ? "交付物" : "Deliverables"} items={draft.deliverables} /> : null}
+          {showSelfTests ? <TaskList title={zh ? "自测问题" : "Self-test questions"} items={draft.selfTestQuestions} /> : null}
           <section className="space-y-2">
             <h3 className="font-semibold">{zh ? "笔记" : "Notes"}</h3>
             <textarea

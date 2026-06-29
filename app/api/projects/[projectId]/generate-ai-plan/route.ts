@@ -35,8 +35,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ pro
   const locale = normalizeLocale(body.locale);
   const planFeedback = typeof body.planFeedback === "string" ? body.planFeedback.trim() : "";
   const mode = body.mode === "full" ? "full" : "future-only";
+  const startDay = Number.isFinite(Number(body.startDay)) ? Number(body.startDay) : undefined;
   if (body.background) {
-    const job = startProjectPlanJob({ projectId, locale, planFeedback, mode });
+    const job = startProjectPlanJob({ projectId, locale, planFeedback, mode, startDay });
     return NextResponse.json({ ok: true, job }, { status: 202 });
   }
 
@@ -61,7 +62,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ pro
       topic: project.topic,
       goal: project.goal,
       currentLevel: project.currentLevel,
-      durationDays: project.durationDays,
+      durationDays: Math.min(project.durationDays, 7),
       dailyAvailableHours: project.dailyAvailableHours,
       preference: [project.preference, planFeedback ? `整体规划修改要求：${planFeedback}` : ""].filter(Boolean).join("\n"),
       materialsSummary: [materialsSummary, planFeedback ? `\nUser global plan feedback:\n${planFeedback}` : ""].filter(Boolean).join("\n"),

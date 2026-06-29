@@ -10,7 +10,7 @@ export default async function NewProjectPage() {
         <p className="text-sm font-medium text-pine">{zh ? "新建学习项目" : "New learning project"}</p>
         <h1 className="mt-2 text-3xl font-semibold">{zh ? "描述你想学什么。" : "Describe what you want to learn."}</h1>
         <p className="mt-3 text-slate-600">
-          {zh ? "可以从 PyTorch 示例开始，也可以为未来任何主题创建可复用结构。" : "Start with the PyTorch demo or create a reusable structure for any future topic."}
+          {zh ? "直接写你的学习目标、当前水平和资料，系统会用 AI 生成可复用的每日学习计划。" : "Write your goal, current level, and materials; the system will generate a reusable AI study plan."}
         </p>
       </div>
       <section className="rounded-lg border border-line bg-white p-6 shadow-sm">

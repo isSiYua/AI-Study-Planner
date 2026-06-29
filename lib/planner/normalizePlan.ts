@@ -1,6 +1,10 @@
 import { randomUUID } from "crypto";
 import type { ChecklistItem, Resource, ResourceType, StudyDay } from "@/lib/types";
 
+type GeneratedDayLike = Omit<Partial<StudyDay>, "checklist"> & {
+  checklist?: Array<string | Partial<ChecklistItem> | Record<string, unknown>>;
+};
+
 const asArray = <T>(value: T[] | undefined): T[] => (Array.isArray(value) ? value : []);
 
 const taskKeyLabels: Record<string, string> = {
@@ -93,7 +97,7 @@ function normalizeResource(value: unknown): Resource | undefined {
   };
 }
 
-export function normalizeGeneratedDays(projectId: string, days: Array<Partial<StudyDay>>, dailyMinutes: number) {
+export function normalizeGeneratedDays(projectId: string, days: GeneratedDayLike[], dailyMinutes: number) {
   const now = new Date().toISOString();
 
   return days.map((day, index): StudyDay => {
@@ -101,10 +105,11 @@ export function normalizeGeneratedDays(projectId: string, days: Array<Partial<St
       if (typeof item === "string") {
         return { id: randomUUID(), text: item, completed: false };
       }
+      const itemRecord = item as Record<string, unknown>;
       return {
-        id: item.id || randomUUID(),
-        text: item.text || stringifyTask(item),
-        completed: Boolean(item.completed)
+        id: typeof itemRecord.id === "string" ? itemRecord.id : randomUUID(),
+        text: typeof itemRecord.text === "string" && itemRecord.text ? itemRecord.text : stringifyTask(item),
+        completed: Boolean(itemRecord.completed)
       };
     });
 

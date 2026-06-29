@@ -2,14 +2,12 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Sparkles } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
 
 export function ProjectForm({ locale }: { locale: Locale }) {
   const zh = locale === "zh";
   const router = useRouter();
-  const [templateKey, setTemplateKey] = useState("pytorch-28-day");
-  const [durationMode, setDurationMode] = useState<"manual" | "ai">("manual");
+  const [durationMode, setDurationMode] = useState<"manual" | "ai">("ai");
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
 
@@ -19,7 +17,7 @@ export function ProjectForm({ locale }: { locale: Locale }) {
     setSubmitting(true);
     formData.set("durationMode", durationMode);
     formData.set("durationDays", durationMode === "ai" ? "" : String(formData.get("durationDays") || 28));
-    formData.set("templateKey", templateKey || "");
+    formData.set("templateKey", "");
     formData.set("locale", locale);
 
     let response: Response;
@@ -52,7 +50,7 @@ export function ProjectForm({ locale }: { locale: Locale }) {
           );
         }
       }
-      router.push(`/projects/${data.project.id}${templateKey ? "" : "?generate=1"}`);
+      router.push(`/projects/${data.project.id}?generate=1`);
       router.refresh();
     } else {
       submittingRef.current = false;
@@ -71,7 +69,7 @@ export function ProjectForm({ locale }: { locale: Locale }) {
           <input
             name="title"
             required
-            defaultValue={zh ? "PyTorch 深度学习代码训练营" : "PyTorch Deep Learning Bootcamp"}
+            placeholder={zh ? "例如：AI Systems Engineer 职业前景规划" : "Example: AI Systems Engineer career roadmap"}
             className="focus-ring w-full rounded-md border border-line bg-white px-3 py-2"
           />
         </label>
@@ -80,7 +78,7 @@ export function ProjectForm({ locale }: { locale: Locale }) {
           <input
             name="topic"
             required
-            defaultValue={zh ? "PyTorch 和深度学习代码" : "PyTorch and deep learning coding"}
+            placeholder={zh ? "例如：机器人 AI、统计学习、LLM Agent、课程复习" : "Example: robotics AI, statistical learning, LLM agents, course review"}
             className="focus-ring w-full rounded-md border border-line bg-white px-3 py-2"
           />
         </label>
@@ -91,8 +89,8 @@ export function ProjectForm({ locale }: { locale: Locale }) {
         <textarea
           name="goal"
           required
-          rows={3}
-          defaultValue={zh ? "能够为了科研和找工作，读懂并独立编写 PyTorch 训练代码。" : "Become able to write and understand PyTorch training code for research and jobs."}
+          rows={5}
+          placeholder={zh ? "把你的目标随便写长一点也可以：想达到什么水平、用于找工作/科研/考试、哪些内容已经会了、哪些不想学、希望每天怎么安排。" : "Write freely: target level, job/research/exam purpose, what you already know, what to skip, and how you want each day arranged."}
           className="focus-ring w-full rounded-md border border-line bg-white px-3 py-2"
         />
       </label>
@@ -103,7 +101,7 @@ export function ProjectForm({ locale }: { locale: Locale }) {
           name="currentLevel"
           required
           rows={2}
-          defaultValue={zh ? "能看懂 Python，但还不能独立写 PyTorch。" : "Can read Python but cannot independently write PyTorch."}
+          placeholder={zh ? "例如：Python 能写小脚本，数学基础一般，没系统做过项目。" : "Example: can write small Python scripts, math is average, no systematic project experience."}
           className="focus-ring w-full rounded-md border border-line bg-white px-3 py-2"
         />
       </label>
@@ -116,8 +114,8 @@ export function ProjectForm({ locale }: { locale: Locale }) {
             onChange={(event) => setDurationMode(event.target.value as "manual" | "ai")}
             className="focus-ring w-full rounded-md border border-line bg-white px-3 py-2"
           >
-            <option value="manual">{zh ? "我手动填写" : "I will choose"}</option>
             <option value="ai">{zh ? "让系统先估算" : "Estimate for me"}</option>
+            <option value="manual">{zh ? "我手动填写" : "I will choose"}</option>
           </select>
           <input
             name="durationDays"
@@ -125,15 +123,13 @@ export function ProjectForm({ locale }: { locale: Locale }) {
             min={1}
             max={365}
             defaultValue={28}
-            disabled={durationMode === "ai" || templateKey === "pytorch-28-day"}
+            disabled={durationMode === "ai"}
             className="focus-ring w-full rounded-md border border-line bg-white px-3 py-2"
           />
           <span className="block text-xs text-slate-500">
-            {templateKey === "pytorch-28-day"
-              ? zh ? "PyTorch 示例固定为 28 天。" : "The PyTorch demo is fixed to 28 days."
-              : durationMode === "ai"
-                ? zh ? "会先快速估算天数，进入项目后自动启动 AI 详细规划。" : "The app estimates a duration quickly, then starts AI planning on the project page."
-                : zh ? "不确定也没关系，可以切换为系统估算。" : "Not sure? Switch to estimation."}
+            {durationMode === "ai"
+              ? zh ? "默认由系统先估算天数，进入项目后自动启动 AI 详细规划。" : "By default, the app estimates duration and then starts AI planning on the project page."
+              : zh ? "只有你明确知道学习周期时才需要手动填写。" : "Use manual duration only when you already know the learning period."}
           </span>
         </label>
         <label className="space-y-2">
@@ -185,37 +181,14 @@ export function ProjectForm({ locale }: { locale: Locale }) {
         />
       </section>
 
-      <div className="space-y-3">
-        <span className="text-sm font-medium">{zh ? "计划来源" : "Plan source"}</span>
-        <div className="grid gap-3 md:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => {
-              setTemplateKey("pytorch-28-day");
-              setDurationMode("manual");
-            }}
-            className={`rounded-lg border p-4 text-left ${templateKey === "pytorch-28-day" ? "border-pine bg-white" : "border-line bg-white"}`}
-          >
-            <span className="flex items-center gap-2 font-medium">
-              <Sparkles className="h-4 w-4 text-pine" aria-hidden="true" />
-              {zh ? "PyTorch 28 天示例" : "PyTorch 28-day demo"}
-            </span>
-            <span className="mt-2 block text-sm text-slate-600">{zh ? "内置完整模板，包含资源、代码任务和自测问题。" : "Complete built-in template with resources, code tasks, and self-tests."}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTemplateKey("")}
-            className={`rounded-lg border p-4 text-left ${templateKey === "" ? "border-pine bg-white" : "border-line bg-white"}`}
-          >
-            <span className="font-medium">{zh ? "AI 生成可复用计划" : "AI-generated reusable plan"}</span>
-            <span className="mt-2 block text-sm text-slate-600">
-              {zh
-                ? "用 server-side AI provider 为 LLM、Agent、课程、考试或任何主题生成每日计划。AI 未配置时会明确提示并使用 fallback。"
-                : "Uses the server-side AI provider for any topic. If AI is not configured, the app will warn and use a fallback."}
-            </span>
-          </button>
-        </div>
-      </div>
+      <section className="rounded-lg border border-line bg-white p-4">
+        <h2 className="font-medium">{zh ? "AI 规划方式" : "AI planning mode"}</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-600">
+          {zh
+            ? "新项目默认使用 AI 生成可复用学习计划。创建后会进入项目页并自动启动详细规划；如果上传了资料，会先等资料转录完成再规划。"
+            : "New projects use AI-generated reusable plans by default. After creation, the project page starts detailed planning automatically; uploaded materials are transcribed first."}
+        </p>
+      </section>
 
       <div className="flex justify-end">
         <button

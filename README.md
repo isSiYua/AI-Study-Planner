@@ -81,6 +81,16 @@ Important: `AI_API_KEY` is only used server-side. You can configure it from the 
 
 AI-generated plans can be slow when the requested plan is long and detailed. Project creation is intentionally split into two steps: the project and placeholder days are saved immediately, then the project page starts the AI generation request and shows a planning status. If the browser is refreshed during AI generation, it will not resubmit the create-project form.
 
+## Rolling Plan Generation
+
+To avoid extremely long AI requests, the app generates detailed plans in rolling chunks:
+
+- Creating or rewriting a project generates at least the first 7 detailed days.
+- Remaining days stay inside the original project duration as "pending rolling generation" placeholders.
+- A placeholder day shows a direct button to generate up to 7 detailed days starting from that day.
+- This fills existing project days only. It does not automatically extend a 32-day project into more than 32 days.
+- Completed days, notes, and feedback are preserved when using the future-plan generation button.
+
 ## Material Transcription
 
 Uploaded materials are stored under `uploads/<projectId>/`. The app always tries to create a Markdown transcript that can be downloaded from the Materials page and used as AI planning context.

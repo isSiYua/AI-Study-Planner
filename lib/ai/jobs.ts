@@ -9,6 +9,7 @@ import type { StudyDay } from "@/lib/types";
 
 export type AIJobStatus = "queued" | "running" | "completed" | "failed";
 export type AIJobKind = "project-plan" | "day-adjustment";
+const ROLLING_GENERATION_DAYS = 7;
 
 export type AIJob = {
   id: string;
@@ -56,6 +57,7 @@ export function startProjectPlanJob(input: {
   locale: string;
   planFeedback?: string;
   mode?: "future-only" | "full";
+  startDay?: number;
 }) {
   const project = getProject(input.projectId);
   if (!project) throw new Error("Project not found");
@@ -73,11 +75,11 @@ export function startProjectPlanJob(input: {
   };
   saveJob(job);
 
-  void runProjectPlanJob(job.id, locale, input.planFeedback || "", input.mode || "future-only");
+  void runProjectPlanJob(job.id, locale, input.planFeedback || "", input.mode || "future-only", input.startDay);
   return job;
 }
 
-async function runProjectPlanJob(jobId: string, locale: Locale, planFeedback: string, mode: "future-only" | "full") {
+async function runProjectPlanJob(jobId: string, locale: Locale, planFeedback: string, mode: "future-only" | "full", startDayOverride?: number) {
   const job = getAIJob(jobId);
   if (!job) return;
 
@@ -87,11 +89,13 @@ async function runProjectPlanJob(jobId: string, locale: Locale, planFeedback: st
     if (!project) throw new Error("Project not found");
     const currentDays = listStudyDays(project.id);
     const firstOpenDay = currentDays.find((day) => day.status !== "completed")?.day ?? 1;
-    const startDay = mode === "future-only" ? firstOpenDay : 1;
+    const requestedStartDay = Number.isFinite(startDayOverride) ? Number(startDayOverride) : undefined;
+    const safeStartDay = requestedStartDay ? Math.min(Math.max(1, requestedStartDay), project.durationDays) : firstOpenDay;
+    const startDay = mode === "future-only" ? safeStartDay : 1;
     const remainingDays = Math.max(1, project.durationDays - startDay + 1);
 
     saveJob({ ...job, status: "running", progress: 45, message: locale === "zh" ? "AI 正在生成每日计划。" : "AI is generating daily plan." });
-    const generationDays = Math.min(remainingDays, 14);
+    const generationDays = Math.min(remainingDays, ROLLING_GENERATION_DAYS);
     const plan = await openAICompatibleProvider.generateStudyPlan({
       topic: project.topic,
       goal: project.goal,
@@ -102,8 +106,8 @@ async function runProjectPlanJob(jobId: string, locale: Locale, planFeedback: st
         project.preference,
         project.durationDays > generationDays
           ? locale === "zh"
-            ? `先生成前 ${generationDays} 天的详细可执行计划；后续天数之后再滚动生成，避免一次输出过长。`
-            : `Generate the first ${generationDays} days in detail first; later days will be generated progressively to avoid oversized output.`
+            ? `先生成从 Day ${startDay} 开始的 ${generationDays} 天详细可执行计划；后续天数之后再滚动生成，避免一次输出过长。`
+            : `Generate ${generationDays} detailed days starting from Day ${startDay}; later days will be generated progressively to avoid oversized output.`
           : "",
         mode === "future-only"
           ? locale === "zh"
@@ -134,10 +138,10 @@ async function runProjectPlanJob(jobId: string, locale: Locale, planFeedback: st
         projectId: project.id,
         day,
         title: locale === "zh" ? `第 ${day} 天：待滚动生成` : `Day ${day}: Pending rolling generation`,
-        goal: locale === "zh" ? "前面计划完成后，再根据实际进度生成这一天。" : "Generate this day later based on actual progress.",
+        goal: locale === "zh" ? "点击本页的“生成接下来 7 天详细计划”来生成这一天及后续占位日。" : "Use the generate-next-7-days button on this page to create this day and following placeholders.",
         estimatedMinutes: Math.round(project.dailyAvailableHours * 60),
         resources: [],
-        steps: [locale === "zh" ? "完成前面计划后，使用 AI 重新规划或整体规划反馈来生成后续详细任务。" : "After finishing earlier days, use AI regenerate or global feedback to create detailed follow-up tasks."],
+        steps: [locale === "zh" ? "这是滚动生成占位。点击当前页面的“生成接下来 7 天详细计划”，AI 会从这一天开始填充最多 7 天详细教案；不会修改前面的天数，也不会增加项目总天数。" : "This is a rolling placeholder. Click generate next 7 detailed days on this page; AI will fill up to 7 days starting here, preserve earlier days, and not increase the project duration."],
         codeTasks: [],
         readingTasks: [],
         videoTasks: [],

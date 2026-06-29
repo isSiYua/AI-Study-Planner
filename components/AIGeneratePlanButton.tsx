@@ -194,8 +194,8 @@ export function AIGeneratePlanButton({
         ? "生成每日学习结构"
         : progress < 82
           ? "补充阅读、视频和代码任务"
-          : progress < 100
-            ? "校验 JSON 并保存计划"
+        : progress < 100
+            ? "复查教案并保存计划"
             : "完成"
     : progress < 25
       ? "Reading your goal"
@@ -203,8 +203,8 @@ export function AIGeneratePlanButton({
         ? "Building daily structure"
         : progress < 82
           ? "Adding resources and tasks"
-          : progress < 100
-            ? "Validating and saving"
+        : progress < 100
+            ? "Reviewing and saving"
             : "Done";
 
   return (
@@ -220,7 +220,7 @@ export function AIGeneratePlanButton({
           ? (zh ? "AI 规划中..." : "Planning...")
           : !aiConfigured
             ? (zh ? "AI 未配置" : "AI not configured")
-            : (zh ? "AI 调整后续计划" : "AI adjust future plan")}
+          : (zh ? "AI 补全后续 7 天" : "AI fill next 7 days")}
       </button>
       {generating ? (
         <div className="w-full min-w-[260px] max-w-sm rounded-lg border border-line bg-white p-3 shadow-sm">
